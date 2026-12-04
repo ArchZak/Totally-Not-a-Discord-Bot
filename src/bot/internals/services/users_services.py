@@ -4,31 +4,13 @@ import discord
 
 import bot.internals.dto.users_dto as users_dto
 from bot.app import _client
-from bot.exceptions import GuildNotFoundError, MemberNotFoundError
+from bot.exceptions import MemberNotFoundError
+from bot.internals.services.enforcement_services import fetch_member
 from bot.models import Embed, User
 
 
 async def get_user_info_service(user_id: int) -> Optional[User]:
-    guild = _client.get_guild(_client.discord_bot_guild)
-    if not guild:
-        raise GuildNotFoundError("Target guild not found or bot is not in it.")
-
-    member = guild.get_member(user_id)
-    if not member:
-        try:
-            member = await guild.fetch_member(user_id)
-        except discord.NotFound:
-            pass
-
-    if member:
-        return users_dto._convert_user(member)
-
-    # Fallback to user if not in guild
-    try:
-        user = await _client.fetch_user(user_id)
-        return users_dto._convert_user(user)
-    except discord.NotFound:
-        raise MemberNotFoundError(f"User with ID {user_id} not found.")
+    return users_dto._convert_user(await fetch_member(user_id))
 
 
 async def send_direct_message_service(user_id: int, message: str) -> Optional[int]:

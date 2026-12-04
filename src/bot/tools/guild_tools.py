@@ -172,8 +172,8 @@ async def duplicate_category(
             try:
                 clone = await child.clone()
                 result["channel_ids"].append(str(clone.id))
-                await clone.edit(
-                    category=target, sync_permissions=child.permissions_synced
+                await clone.move(
+                    end=True, category=target, sync_permissions=child.permissions_synced
                 )
             except discord.HTTPException as error:
                 result.update(

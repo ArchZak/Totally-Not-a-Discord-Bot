@@ -131,20 +131,19 @@ async def edit_channel_service(
         guild = channel.guild
 
         if is_private is not None:
-            if is_private:
-                overwrites[guild.default_role] = discord.PermissionOverwrite(
-                    view_channel=False
-                )
-            else:
-                overwrites[guild.default_role] = discord.PermissionOverwrite(
-                    view_channel=None
-                )
+            default = overwrites.setdefault(
+                guild.default_role, discord.PermissionOverwrite()
+            )
+            default.view_channel = False if is_private else None
 
         if allowed_role_ids is not None:
             for role_id in allowed_role_ids:
                 role = guild.get_role(role_id)
                 if role:
-                    overwrites[role] = discord.PermissionOverwrite(view_channel=True)
+                    overwrite = overwrites.setdefault(
+                        role, discord.PermissionOverwrite()
+                    )
+                    overwrite.view_channel = True
 
         kwargs["overwrites"] = overwrites
 

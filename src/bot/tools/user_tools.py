@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from bot.internals.services import users_services
+from bot.internals.services.enforcement_services import fetch_member
 from bot.models import Embed
 
 
@@ -33,6 +34,7 @@ async def send_direct_message(
     Returns:
         None
     """
+    await fetch_member(user_id)
     return await users_services.send_direct_message_service(user_id, content)
 
 
@@ -52,6 +54,7 @@ async def send_direct_message_with_embed(
     Returns:
         None
     """
+    await fetch_member(user_id)
     return await users_services.send_direct_message_with_embed_service(
         user_id, content, embed
     )
