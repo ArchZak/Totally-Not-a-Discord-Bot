@@ -43,6 +43,20 @@ An interrupted request can leave an action pending or a notification marked send
 
 Cases use SQLite at `~/.local/share/totally-not-a-bot/cases.sqlite3`. Set `TNAB_CASE_DB` to override the path. To use your own tracker, set `TNAB_CASE_STORE_FACTORY` to an importable `module:factory`. The zero-argument factory returns a store implementing [CaseStore](src/bot/internals/services/cases.py). Its status transition must atomically compare the previous value and update it. Keep reads and updates scoped to the supplied guild.
 
+## Original architecture
+
+This diagram shows the original design. The current release retired the native agent loop and moved the MCP entry point to `bot.server`.
+
+```mermaid
+graph TD
+    A[Discord API] <-->|Discord Bot Connection| B[bot.discord_bot]
+    B <-->|Services Layer| C[bot.internals.services]
+    C <-->|Tool Execution| D[bot.tools]
+    D <-->|Native Agent Loop| E[rag.agent]
+    D <-->|FastMCP Server| F[mcp.server]
+    F <-->|stdio Transport| G[External MCP Client]
+```
+
 ## Development
 
 The [server entry point](src/bot/server.py) registers the tools and manages the Discord connection. The [tool modules](src/bot/tools/) define the MCP schemas. Services perform Discord operations and persist cases. DTOs translate Discord objects into return models. The two early design drafts under `docs/tdd` are historical.
