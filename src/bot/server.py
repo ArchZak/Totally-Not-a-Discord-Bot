@@ -1,9 +1,7 @@
-import argparse
 import asyncio
 import os
 import sys
 
-from dotenv import load_dotenv
 from loguru import logger
 
 from bot.app import _client, mcp
@@ -144,52 +142,31 @@ logger.add(sys.stderr, level="INFO")
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="Run Totally-Not-A-Bot")
-    parser.add_argument(
-        "--no-agent",
-        action="store_true",
-        help="Disable the native autonomous agent loop",
-    )
-    parser.add_argument(
-        "--no-mcp", action="store_true", help="Disable the FastMCP stdio server"
-    )
-    args = parser.parse_args()
-
-    load_dotenv()
     token = os.getenv("DISCORD_BOT_TOKEN")
-
-    if not token:
-        logger.error("Missing DISCORD_BOT_TOKEN in .env")
-        return
-
-    if args.no_agent:
-        _client.enable_agent = False
-        logger.info("Native agent loop is disabled")
-
-    # Spin up discord bot on nonblocking thread using start
-    asyncio.create_task(_client.start(token))
-    logger.info("Spinning up Discord Bot")
-
-    try:
-        if not args.no_mcp:
-            # Run MCP server on main thread over stdio
-            logger.info("MCP Server starting over stdio")
-            await mcp.run_async(transport="stdio")
-        else:
-            logger.info("Running native agent loop")
-            while True:
-                await asyncio.sleep(3600)
-    except asyncio.CancelledError:
-        pass
-    except Exception as e:
-        logger.error(f"Error: {e}")
-    finally:
-        # Gracefully shutdown the bot
-        await _client.close()
+    if not token or not _client.discord_bot_guild:
+        raise SystemExit("Set DISCORD_BOT_TOKEN and DISCORD_BOT_GUILD before launch.")
+    async with _client:
+        gateway = asyncio.create_task(_client.start(token))
+        ready = asyncio.create_task(_client.wait_until_ready())
+        tasks = [gateway, ready]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            if gateway.done():
+                await gateway
+                raise RuntimeError("Discord disconnected during startup")
+            await ready
+            if _client.get_guild(_client.discord_bot_guild) is None:
+                raise SystemExit("The bot cannot access the configured Discord server.")
+            server = asyncio.create_task(mcp.run_async(transport="stdio"))
+            tasks.append(server)
+            done, _ = await asyncio.wait([gateway, server], return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                await task
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
 
 
 if __name__ == "__main__":
-    try:
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        pass
+    asyncio.run(main())
