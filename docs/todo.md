@@ -9,16 +9,15 @@ Finish the named items in all three priority tiers. During the Discord feature a
 ## Priority items
 
 - [ ] Retire the experimental autonomous AI loop, its launch mode, and its loop-only dependencies. Keep the Discord client that executes MCP tool calls. Focus development on the MCP server.
-- [] letting agent access logs about players when doing enforcement
+- [ ] Expose member history through an MCP tool. Identify its coverage as moderation cases recorded through this MCP.
 - [] more bulk / combining actions
-    - [] enforcement: do punishment -> log it -> dm user
+    - [ ] Apply the action, record the case, and attempt a DM. Return the case ID and separate action and DM outcomes. Support retrying a failed notification by case ID without repeating enforcement.
 
 ## Slightly less priority items
 
 - [] enforcement
-    - [] punish member
-    - [] dm them informing them of punishment
-    - [] create space for devs to incorporate their own infraction tracking system- [] duplicate category
+    - [ ] Expose timeout and voice mute separately, each with its own reversal.
+    - [ ] Store cases locally by default and allow developers to connect an existing infraction tracker.
 - [] issue and pr template
 
 ## Eventual items
