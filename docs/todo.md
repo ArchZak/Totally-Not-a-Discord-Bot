@@ -1,7 +1,14 @@
 # TNAB TODO List
 
+## Release scope
+
+Deliver a local stdio MCP server for one operator managing one Discord server. A fresh MCP client should be able to launch the server, discover its tools, and fetch a channel using the documented setup.
+
+Finish the named items in all three priority tiers. During the Discord feature audit, implement the named gaps and record additional gaps by tool group for a scope decision.
+
 ## Priority items
 
+- [ ] Retire the experimental autonomous AI loop, its launch mode, and its loop-only dependencies. Keep the Discord client that executes MCP tool calls. Focus development on the MCP server.
 - [] letting agent access logs about players when doing enforcement
 - [] more bulk / combining actions
     - [] enforcement: do punishment -> log it -> dm user
