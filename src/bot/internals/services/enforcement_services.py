@@ -1,6 +1,3 @@
-import datetime
-from typing import Optional
-
 import discord
 
 from bot.app import _client
@@ -25,33 +22,6 @@ async def fetch_member(user_id: int):
     if not member:
         raise MemberNotFoundError(f"User with ID {user_id} not found in target guild.")
     return member
-
-
-async def mute_user_service(
-    user_id: int,
-    duration_minutes: Optional[int] = None,
-    reason: str = "No reason provided",
-):
-    member = await fetch_member(user_id)
-    duration = (
-        datetime.timedelta(minutes=duration_minutes) if duration_minutes else None
-    )
-    await member.edit(mute=True, reason=reason, timeout=duration)
-
-
-async def unmute_user_service(user_id: int, reason: str = "No reason provided"):
-    member = await fetch_member(user_id)
-    await member.edit(mute=False, reason=reason)
-
-
-async def kick_user_service(user_id: int, reason: Optional[str] = None):
-    member = await fetch_member(user_id)
-    await member.kick(reason=reason)
-
-
-async def ban_user_service(user_id: int, reason: Optional[str] = None):
-    member = await fetch_member(user_id)
-    await member.ban(reason=reason)
 
 
 async def unban_user_service(user_id: int):
@@ -79,6 +49,3 @@ async def move_user_service(user_id: int, target_channel_id: int):
     await member.move_to(channel)
 
 
-async def disconnect_user_service(user_id: int):
-    member = await fetch_member(user_id)
-    await member.move_to(None)

@@ -28,6 +28,11 @@ from bot.tools.channels_tools import (
     set_channel_position,
 )
 from bot.tools.enforcement_tools import (
+    apply_moderation_action,
+    clear_timeout,
+    get_member_history,
+    retry_case_notification,
+    timeout_user,
     ban_user,
     disconnect_user,
     kick_user,
@@ -141,6 +146,11 @@ mcp.add_tool(send_direct_message_with_embed)
 
 # Enforcement tools
 
+mcp.add_tool(apply_moderation_action)
+mcp.add_tool(clear_timeout)
+mcp.add_tool(get_member_history)
+mcp.add_tool(retry_case_notification)
+mcp.add_tool(timeout_user)
 mcp.add_tool(mute_user)
 mcp.add_tool(unmute_user)
 mcp.add_tool(kick_user)
