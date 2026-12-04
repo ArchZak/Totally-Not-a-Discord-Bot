@@ -1,7 +1,11 @@
+class DiscordToolError(Exception):
+    """An actionable error from a Discord tool."""
+
+
 # region Category Errors
 
 
-class CategoryNotFoundError(Exception):
+class CategoryNotFoundError(DiscordToolError):
     """Raised when a category with the specified ID is not found."""
 
 
@@ -10,7 +14,7 @@ class CategoryNotFoundError(Exception):
 # region Channel Errors
 
 
-class ChannelNotFoundError(Exception):
+class ChannelNotFoundError(DiscordToolError):
     """Raised when a channel with the specified ID is not found."""
 
 
@@ -23,11 +27,11 @@ class ChannelNotFoundError(Exception):
 # region Message Errors
 
 
-class MessageOwnershipError(Exception):
+class MessageOwnershipError(DiscordToolError):
     """Raised when trying to mutate a message not owned by the bot."""
 
 
-class MessageNotFoundError(Exception):
+class MessageNotFoundError(DiscordToolError):
     """Raised when a message with the specified ID is not found."""
 
 
@@ -36,7 +40,7 @@ class MessageNotFoundError(Exception):
 # region Role Errors
 
 
-class RoleNotFoundError(Exception):
+class RoleNotFoundError(DiscordToolError):
     """Raised when a role with the specified ID is not found."""
 
 
@@ -46,11 +50,11 @@ class RoleNotFoundError(Exception):
 # region Guild Errors
 
 
-class GuildNotFoundError(Exception):
+class GuildNotFoundError(DiscordToolError):
     """Raised when a guild with the specified ID is not found."""
 
 
-class MemberNotFoundError(Exception):
+class MemberNotFoundError(DiscordToolError):
     """Raised when a user with the specified ID is not found."""
 
 

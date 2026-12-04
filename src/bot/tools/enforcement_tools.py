@@ -6,6 +6,7 @@ import discord
 from pydantic import Field
 
 from bot.app import _client
+from bot.exceptions import ChannelNotFoundError, GuildNotFoundError, MemberNotFoundError
 from bot.internals.services import enforcement_services as enforcement
 from bot.internals.services.cases import case_store
 from bot.internals.services.users_services import send_direct_message_service
@@ -41,7 +42,7 @@ async def retry_case_notification(case_id: str) -> dict:
                 f"Moderation case {case_id}: {record['action']}. {record['detail']} Reason: {record['reason']}",
             )
             result = "sent" if message_id else "failed"
-        except (discord.Forbidden, discord.NotFound):
+        except (discord.Forbidden, discord.NotFound, MemberNotFoundError):
             result = "failed"
         except discord.HTTPException as exc:
             result = "failed" if exc.status < 500 else "unknown"
@@ -106,12 +107,6 @@ async def apply_moderation_action(
                 await member.move_to(None, reason=reason)
     except Exception as exc:
         # A lost response can follow a successful Discord write. Keep the outcome explicit.
-        from bot.exceptions import (
-            ChannelNotFoundError,
-            GuildNotFoundError,
-            MemberNotFoundError,
-        )
-
         rejected = isinstance(
             exc, (ChannelNotFoundError, GuildNotFoundError, MemberNotFoundError)
         ) or (isinstance(exc, discord.HTTPException) and exc.status < 500)

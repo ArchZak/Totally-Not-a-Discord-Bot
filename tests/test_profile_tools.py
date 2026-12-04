@@ -1,5 +1,6 @@
 from unittest.mock import AsyncMock, patch
 
+import discord
 import pytest
 
 from bot.internals.services.profile_services import set_bot_status_service
@@ -12,7 +13,9 @@ async def test_set_bot_status_service():
 
         await set_bot_status_service("online")
 
-        mock_client.change_presence.assert_called_once_with(status="online")
+        mock_client.change_presence.assert_called_once_with(
+            status=discord.Status.online
+        )
 
 
 @pytest.mark.asyncio
@@ -25,4 +28,6 @@ async def test_set_bot_status_service_different_statuses():
 
             await set_bot_status_service(status)
 
-            mock_client.change_presence.assert_called_once_with(status=status)
+            mock_client.change_presence.assert_called_once_with(
+                status=discord.Status(status)
+            )

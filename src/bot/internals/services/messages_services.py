@@ -1,16 +1,18 @@
-from datetime import datetime, timedelta
+import base64
+import binascii
+from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from typing import Optional
 
 import discord
 
-import bot.internals.dto.channels_dto as channels_dto
 from bot.app import _client
 from bot.exceptions import (
     ChannelNotFoundError,
     MessageNotFoundError,
     MessageOwnershipError,
 )
-from bot.models import Embed, Message
+from bot.models import Attachment, Embed, Message
 
 # region Message Tools
 
@@ -34,13 +36,14 @@ async def get_recent_messages_service(
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
         )
     if timestamp is None:
-        timestamp = datetime.now(datetime.timezone.utc) - timedelta(minutes=30)
+        timestamp = datetime.now(UTC) - timedelta(minutes=30)
     return [
         Message(
             content=msg.content,
@@ -65,11 +68,14 @@ async def get_pinned_messages_service(channel_id: int) -> list[Message]:
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
         )
+    pins = channel.pins()
+    messages = [msg async for msg in pins] if hasattr(pins, "__aiter__") else await pins
     return [
         Message(
             content=msg.content,
@@ -77,7 +83,7 @@ async def get_pinned_messages_service(channel_id: int) -> list[Message]:
             channel_id=msg.channel.id,
             timestamp=msg.created_at,
         )
-        async for msg in channel.pins()
+        for msg in messages
     ]
 
 
@@ -97,7 +103,8 @@ async def get_thread_from_message_service(
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -116,12 +123,15 @@ async def get_thread_from_message_service(
             channel_id=msg.channel.id,
             timestamp=msg.created_at,
         )
-        async for msg in message.thread.history(limit=None)
+        async for msg in message.thread.history(limit=100)
     ]
 
 
 async def send_message_service(
-    channel_id: int, content: str, reply_to_message_id: Optional[int] = None
+    channel_id: int,
+    content: str,
+    reply_to_message_id: Optional[int] = None,
+    attachment: Attachment | None = None,
 ):
     """
     Send a message to a specific channel, optionally as a reply to another message.
@@ -134,18 +144,28 @@ async def send_message_service(
     Returns:
         None
     """
-    channel = channels_dto.fetch_channel_by_id(channel_id)
-    if channel is None:
-        raise ChannelNotFoundError(f"Channel with ID {channel_id} not found.")
+    guild = _client.get_guild(_client.discord_bot_guild)
+    channel = guild.get_channel_or_thread(channel_id) if guild else None
+    if not isinstance(channel, discord.abc.Messageable):
+        raise ChannelNotFoundError(
+            "Message channel not found in the configured server."
+        )
+    options = {}
+    if attachment:
+        try:
+            data = base64.b64decode(attachment.content_base64, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("Attachment must contain valid base64.") from exc
+        if len(data) > min(guild.filesize_limit, 10 * 1024 * 1024):
+            raise ValueError("Attachment exceeds the upload limit.")
+        options["file"] = discord.File(BytesIO(data), filename=attachment.filename)
     if reply_to_message_id:
-        message_to_reply_to = await channel.fetch_message(reply_to_message_id)
-        if message_to_reply_to is None:
-            raise MessageNotFoundError(
-                f"Message with ID {reply_to_message_id} not found."
-            )
-        await message_to_reply_to.reply(content)
-    else:
-        await channel.send(content)
+        options["reference"] = channel.get_partial_message(reply_to_message_id)
+    try:
+        await channel.send(content, **options)
+    finally:
+        if "file" in options:
+            options["file"].close()
 
 
 async def edit_message_service(channel_id: int, message_id: int, new_content: str):
@@ -163,7 +183,8 @@ async def edit_message_service(channel_id: int, message_id: int, new_content: st
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -191,7 +212,8 @@ async def delete_message_service(channel_id: int, message_id: int):
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -221,10 +243,13 @@ async def send_embed_service(
         None
     """
     channel = _client.get_channel(channel_id)
-    d_embed = discord.Embed.from_dict(embed_data.model_dump(exclude_unset=True))
+    d_embed = discord.Embed.from_dict(
+        embed_data.model_dump(mode="json", exclude_unset=True, exclude_none=True)
+    )
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -255,7 +280,8 @@ async def edit_embed_service(channel_id: int, message_id: int, new_embed_data: E
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -264,7 +290,11 @@ async def edit_embed_service(channel_id: int, message_id: int, new_embed_data: E
     if message is None:
         raise MessageNotFoundError(f"Message with ID {message_id} not found.")
     if _client.user and message.author.id == _client.user.id:
-        d_embed = discord.Embed.from_dict(new_embed_data.model_dump(exclude_unset=True))
+        d_embed = discord.Embed.from_dict(
+            new_embed_data.model_dump(
+                mode="json", exclude_unset=True, exclude_none=True
+            )
+        )
         await message.edit(embed=d_embed)
     else:
         raise MessageOwnershipError("You can only edit messages sent by the bot.")
@@ -289,7 +319,8 @@ async def add_reaction_service(
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -319,7 +350,8 @@ async def remove_reaction_service(
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -327,7 +359,7 @@ async def remove_reaction_service(
     message = await channel.fetch_message(message_id)
     if message is None:
         raise MessageNotFoundError(f"Message with ID {message_id} not found.")
-    await message.remove_reaction(emoji)
+    await message.remove_reaction(emoji, _client.user)
 
 
 async def pin_message_service(
@@ -347,7 +379,8 @@ async def pin_message_service(
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."
@@ -375,7 +408,8 @@ async def unpin_message_service(
     channel = _client.get_channel(channel_id)
     if (
         channel is None
-        or getattr(channel.guild, "id", None) != _client.discord_bot_guild
+        or getattr(getattr(channel, "guild", None), "id", None)
+        != _client.discord_bot_guild
     ):
         raise ChannelNotFoundError(
             f"Channel with ID {channel_id} not found in target guild."

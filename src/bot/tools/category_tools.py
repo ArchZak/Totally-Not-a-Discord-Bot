@@ -79,9 +79,9 @@ async def bulk_create_categories(
     category_ids = []
     for category in categories:
         category_id = await category_services.create_category_service(
-            name=category.name,
-            is_private=category.is_private,
-            allowed_role_ids=category.allowed_role_ids,
+            name=category["name"],
+            is_private=category.get("is_private", False),
+            allowed_role_ids=category.get("allowed_role_ids", None),
         )
         category_ids.append(category_id)
     return category_ids

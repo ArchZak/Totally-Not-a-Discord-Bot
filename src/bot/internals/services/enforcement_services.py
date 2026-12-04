@@ -47,5 +47,3 @@ async def move_user_service(user_id: int, target_channel_id: int):
             f"Channel with ID {target_channel_id} not found in target guild."
         )
     await member.move_to(channel)
-
-

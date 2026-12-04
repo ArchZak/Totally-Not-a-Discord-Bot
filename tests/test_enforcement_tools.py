@@ -2,8 +2,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from bot.tools import enforcement_tools as tools
 from bot.internals.services.cases import SQLiteCases
+from bot.tools import enforcement_tools as tools
 
 
 @pytest.mark.asyncio
@@ -11,7 +11,9 @@ async def test_failed_dm_can_be_retried_without_another_ban(tmp_path, monkeypatc
     path = tmp_path / "cases.db"
     monkeypatch.setattr(tools, "case_store", lambda: SQLiteCases(path))
     member = AsyncMock()
-    monkeypatch.setattr(tools.enforcement, "fetch_member", AsyncMock(return_value=member))
+    monkeypatch.setattr(
+        tools.enforcement, "fetch_member", AsyncMock(return_value=member)
+    )
     send = AsyncMock(side_effect=[None, 123])
     monkeypatch.setattr(tools, "send_direct_message_service", send)
     case = await tools.ban_user(123, "Repeated spam")

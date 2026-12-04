@@ -7,9 +7,12 @@ def _convert_category(category: discord.CategoryChannel) -> Category:
     return Category(
         name=category.name,
         category_id=category.id,
-        is_private=category.is_private(),
+        is_private=category.overwrites_for(category.guild.default_role).view_channel
+        is False,
         allowed_role_ids=[
-            role.id for role in category.overwrites if isinstance(role, discord.Role)
+            role.id
+            for role, overwrite in category.overwrites.items()
+            if isinstance(role, discord.Role) and overwrite.view_channel is True
         ],
         channels=[
             Channel(

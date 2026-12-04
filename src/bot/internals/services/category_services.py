@@ -54,9 +54,7 @@ async def create_category_service(
             if role:
                 overwrites[role] = discord.PermissionOverwrite(view_channel=True)
 
-    category_made = await guild.create_category(
-        name=name, overwrites=overwrites if overwrites else None
-    )
+    category_made = await guild.create_category(name=name, overwrites=overwrites)
 
     return category_made.id
 
@@ -71,8 +69,8 @@ async def create_category_with_channels_service(
     category_id = await create_category_service(name, is_private, allowed_role_ids)
     for channel in channels:
         await channels_services.create_channel_service(
-            name=channel.name,
-            channel_type=channel.channel_type,
+            name=channel["name"],
+            channel_type=channel.get("channel_type", "text"),
             parent_id=category_id,
             is_private=is_private,
             allowed_role_ids=allowed_role_ids,

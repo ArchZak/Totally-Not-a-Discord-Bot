@@ -1,16 +1,19 @@
+from datetime import datetime
 from typing import Annotated
 
+from pydantic import Field
+
 from bot.internals.services import messages_services
-from bot.models import Embed, Message
+from bot.models import Attachment, Embed, Message
 
 
 async def get_recent_messages(
     channel_id: Annotated[int, "The ID of the channel to fetch messages from"],
-    limit: Annotated[int, "The maximum number of messages to fetch. Defaults to 20"],
+    limit: Annotated[int, Field(ge=1, le=100)] = 20,
     timestamp: Annotated[
-        str | None,
+        datetime | None,
         "Filter messages newer than this timestamp in ISO format. Defaults to None",
-    ],
+    ] = None,
 ) -> list[Message]:
     """
     Fetch recent messages from a specific channel and filtered by a given timestamp, or default to the last 30 minutes worth of messages that fit the limit.
@@ -68,6 +71,7 @@ async def send_message(
     reply_to_message_id: Annotated[
         int | None, "The ID of the message to reply to. Defaults to None"
     ] = None,
+    attachment: Attachment | None = None,
 ):
     """
     Send a message to a specific channel, optionally as a reply to another message.
@@ -78,7 +82,7 @@ async def send_message(
         reply_to_message_id (int, optional): The ID of the message to reply to. Defaults to None
     """
     return await messages_services.send_message_service(
-        channel_id, content, reply_to_message_id
+        channel_id, content, reply_to_message_id, attachment
     )
 
 

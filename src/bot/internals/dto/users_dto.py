@@ -9,8 +9,8 @@ def _convert_user(user: discord.Member | discord.User) -> User:
         member_details = {
             "nickname": user.nick,
             "roles": [role.id for role in user.roles],
-            "joined_at": user.joined_at,
-            "is_timed_out": user.is_timed_out(),
+            "user_id": user.id,
+            "date_joined": user.joined_at,
         }
 
     return User(

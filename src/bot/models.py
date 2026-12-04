@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Literal, Optional, TypedDict
+from typing import Literal, Optional, Required, TypedDict
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Message(BaseModel):
@@ -30,14 +30,14 @@ class Channel(BaseModel):
 
 
 class ChannelParam(TypedDict, total=False):
-    name: str
+    name: Required[str]
     channel_type: Literal["text", "voice", "forum"]
     is_private: bool
     allowed_role_ids: list[int] | None
 
 
 class ChannelEditParam(TypedDict, total=False):
-    channel_id: int
+    channel_id: Required[int]
     new_name: str
     new_parent_id: int
     is_private: bool
@@ -53,12 +53,24 @@ class Category(BaseModel):
 
 
 class CategoryParam(TypedDict, total=False):
-    name: str
+    name: Required[str]
     is_private: bool
     allowed_role_ids: list[int] | None
 
 
+class Attachment(BaseModel):
+    filename: str = Field(min_length=1, max_length=255, pattern=r"^[^/\\\x00-\x1f]+$")
+    content_base64: str = Field(max_length=13_981_016)
+
+
+class EmbedField(BaseModel):
+    name: str = Field(min_length=1, max_length=256)
+    value: str = Field(min_length=1, max_length=1024)
+    inline: bool = True
+
+
 class Embed(BaseModel):
+    fields: list[EmbedField] = Field(default_factory=list, max_length=25)
     title: Optional[str] = None
     type: str = "rich"
     description: Optional[str] = None
@@ -79,5 +91,4 @@ class User(BaseModel):
     username: str
     discriminator: str
     is_bot: bool
-    # TODO complete member details to be accurate
     member_details: Optional[Member] = None

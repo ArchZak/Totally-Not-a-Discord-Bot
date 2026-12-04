@@ -88,11 +88,11 @@ async def bulk_create_channels(
     created_channel_ids = []
     for channel in channels:
         channel_id = await create_channel(
-            name=channel.name,
-            channel_type=channel.channel_type,
+            name=channel["name"],
+            channel_type=channel.get("channel_type", "text"),
             parent_id=parent_id,
-            is_private=channel.is_private,
-            allowed_role_ids=channel.allowed_role_ids,
+            is_private=channel.get("is_private", False),
+            allowed_role_ids=channel.get("allowed_role_ids", None),
         )
         created_channel_ids.append(channel_id)
     return created_channel_ids

@@ -10,7 +10,9 @@ class TotallyNotABot(discord.Client):
         intents = discord.Intents.default()
         intents.members = True
         intents.message_content = True
-        super().__init__(intents=intents, allowed_mentions=discord.AllowedMentions.none())
+        super().__init__(
+            intents=intents, allowed_mentions=discord.AllowedMentions.none()
+        )
 
     async def on_ready(self):
         logger.info("Connected to Discord as {}", self.user)

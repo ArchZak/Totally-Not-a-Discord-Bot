@@ -4,7 +4,9 @@ from bot.internals.services import profile_services
 
 
 async def set_bot_status(
-    status: Annotated[str | None, "The new status for the bot user"],
+    status: Annotated[
+        Literal["online", "idle", "dnd", "invisible"], "The new status for the bot user"
+    ],
 ):
     """
     Set the status of the discord bot.
@@ -20,10 +22,10 @@ async def set_bot_status(
 
 async def set_bot_activity(
     activity_type: Annotated[
-        Literal["playing", "streaming", "listening", "watching"] | None,
+        Literal["playing", "streaming", "listening", "watching"],
         'The type of activity (e.g., "playing", "streaming", "listening", "watching")',
     ],
-    activity_name: Annotated[str | None, "The name of the activity"],
+    activity_name: Annotated[str, "The name of the activity"],
 ):
     """
     Set the activity of the discord bot.

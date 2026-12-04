@@ -5,14 +5,17 @@ import sys
 from loguru import logger
 
 from bot.app import _client, mcp
+from bot.tools import guild_tools
 from bot.tools.category_tools import (
     bulk_create_categories,
     bulk_delete_categories,
     bulk_edit_categories,
     create_category,
+    create_category_with_channels,
     delete_category,
     edit_category,
     get_all_categories_info,
+    get_category_info,
     move_category,
 )
 from bot.tools.channels_tools import (
@@ -29,15 +32,15 @@ from bot.tools.channels_tools import (
 )
 from bot.tools.enforcement_tools import (
     apply_moderation_action,
-    clear_timeout,
-    get_member_history,
-    retry_case_notification,
-    timeout_user,
     ban_user,
+    clear_timeout,
     disconnect_user,
+    get_member_history,
     kick_user,
     move_user,
     mute_user,
+    retry_case_notification,
+    timeout_user,
     unban_user,
     unmute_user,
 )
@@ -71,8 +74,6 @@ from bot.tools.user_tools import (
     send_direct_message_with_embed,
 )
 
-from bot.tools import guild_tools
-
 mcp.add_tool(guild_tools.get_server_overview)
 mcp.add_tool(guild_tools.list_custom_emojis)
 mcp.add_tool(guild_tools.list_invites)
@@ -90,6 +91,8 @@ mcp.add_tool(get_all_categories_info)
 mcp.add_tool(bulk_create_categories)
 mcp.add_tool(bulk_edit_categories)
 mcp.add_tool(bulk_delete_categories)
+mcp.add_tool(get_category_info)
+mcp.add_tool(create_category_with_channels)
 mcp.add_tool(create_category)
 mcp.add_tool(edit_category)
 mcp.add_tool(delete_category)

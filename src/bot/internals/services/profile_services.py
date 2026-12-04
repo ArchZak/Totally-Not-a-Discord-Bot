@@ -17,7 +17,7 @@ async def set_bot_status_service(status: str):
     Returns:
         None
     """
-    await _client.change_presence(status=status)
+    await _client.change_presence(status=discord.Status(status))
 
 
 async def set_bot_activity_service(

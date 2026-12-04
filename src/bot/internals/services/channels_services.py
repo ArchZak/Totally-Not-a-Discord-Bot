@@ -88,15 +88,15 @@ async def create_channel_service(
     channel_type_lower = str(channel_type).lower()
     if channel_type_lower == "voice":
         channel = await guild.create_voice_channel(
-            name=name, category=category, overwrites=overwrites if overwrites else None
+            name=name, category=category, overwrites=overwrites
         )
     elif channel_type_lower == "forum":
         channel = await guild.create_forum(
-            name=name, category=category, overwrites=overwrites if overwrites else None
+            name=name, category=category, overwrites=overwrites
         )
     else:
         channel = await guild.create_text_channel(
-            name=name, category=category, overwrites=overwrites if overwrites else None
+            name=name, category=category, overwrites=overwrites
         )
 
     return channel.id
