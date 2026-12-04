@@ -66,6 +66,19 @@ from bot.tools.user_tools import (
     send_direct_message_with_embed,
 )
 
+from bot.tools import guild_tools
+
+mcp.add_tool(guild_tools.get_server_overview)
+mcp.add_tool(guild_tools.list_custom_emojis)
+mcp.add_tool(guild_tools.list_invites)
+mcp.add_tool(guild_tools.create_invite)
+mcp.add_tool(guild_tools.revoke_invite)
+mcp.add_tool(guild_tools.list_scheduled_events)
+mcp.add_tool(guild_tools.create_scheduled_event)
+mcp.add_tool(guild_tools.edit_scheduled_event)
+mcp.add_tool(guild_tools.cancel_scheduled_event)
+mcp.add_tool(guild_tools.duplicate_category)
+
 # Category tools
 
 mcp.add_tool(get_all_categories_info)
@@ -159,7 +172,9 @@ async def main():
                 raise SystemExit("The bot cannot access the configured Discord server.")
             server = asyncio.create_task(mcp.run_async(transport="stdio"))
             tasks.append(server)
-            done, _ = await asyncio.wait([gateway, server], return_when=asyncio.FIRST_COMPLETED)
+            done, _ = await asyncio.wait(
+                [gateway, server], return_when=asyncio.FIRST_COMPLETED
+            )
             for task in done:
                 await task
         finally:
